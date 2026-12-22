@@ -1,0 +1,3 @@
+{"name":"pulsevault","version":"1.0.0","private":true,"type":"module","engines":{"node":"22.x"},
+"scripts":{"seed":"node --env-file=.env scripts/seed.js","dev":"vercel dev","check":"for f in api/*.js lib/*.js scripts/*.js public/js/*.js; do node --check $f || exit 1; done"},
+"dependencies":{"@vercel/functions":"^2.0.0","bcryptjs":"^2.4.3","jsonwebtoken":"^9.0.2","mongoose":"^8.9.0"}}
