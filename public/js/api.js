@@ -1,7 +1,7 @@
 export async function api(path, method = 'GET', body) {
   const res = await fetch(`/api/${path}`, { method, headers: { 'Content-Type': 'application/json' }, body: method === 'GET' ? undefined : JSON.stringify(body || {}) });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(data.error || 'Request failed'), { status: res.status });
+  if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (HTTP ${res.status})`), { status: res.status });
   return data;
 }
 const open = () => new Promise((ok, no) => {
