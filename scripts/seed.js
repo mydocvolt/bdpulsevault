@@ -1,0 +1,10 @@
+import bcrypt from 'bcryptjs';
+import mongoose from 'mongoose';
+import { db, User } from '../lib/db.js';
+import { sample } from '../lib/sample.js';
+const { SEED_EMAIL: email, SEED_PASSWORD: password } = process.env;
+if (!email || !(password?.length >= 8)) throw new Error('Set SEED_EMAIL and SEED_PASSWORD (8+ characters)');
+await db();
+await sample((await User.create({ email: email.toLowerCase(), hash: await bcrypt.hash(password, 12) }))._id);
+await mongoose.disconnect();
+console.log('Seeded');
