@@ -1,0 +1,16 @@
+:root{--bg:#000;--panel:#0d141c;--text:#eaf4ff;--muted:#93a7bc;--accent:#58d7ff;--line:#213142;color-scheme:dark}
+:root[data-theme=light]{--bg:#f3f7fb;--panel:#fff;--text:#0b1b2b;--muted:#4c6178;--accent:#005f99;--line:#cbd9e7;color-scheme:light}
+*{box-sizing:border-box}body{margin:auto;max-width:960px;padding:16px 16px 100px;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+header,li{display:flex;justify-content:space-between;align-items:center;gap:8px}ul{list-style:none;padding:0}li{border-bottom:1px solid var(--line);padding:8px 0}li span{flex:1}small{display:block;color:var(--muted)}
+h2{font-size:1rem;margin:0 0 8px}p{color:var(--muted)}
+#hero,#widgets{display:grid;gap:12px;grid-template-columns:repeat(2,1fr);margin-bottom:12px}
+article,section,#auth,dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+#hero article:first-child{grid-column:1/-1;border-left:6px solid var(--accent)}#hero strong{font-size:1.6rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}#hero article:first-child strong{font-size:3.2rem}
+section{margin-bottom:12px}#widgets section{margin:0}
+input,select,button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;max-width:100%}
+form{display:grid;gap:8px}button:active{transform:scale(.95)}:focus-visible{outline:3px solid var(--accent)}
+svg{width:100%}polyline{fill:none;stroke:var(--accent);stroke-width:3}progress{width:100%;accent-color:var(--accent)}label{display:block}
+.ring{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-style:normal;background:radial-gradient(var(--panel) 58%,transparent 60%),conic-gradient(var(--accent) calc(var(--p)*1%),var(--line) 0)}
+#fab{position:fixed;right:18px;bottom:calc(70px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;background:var(--accent);color:var(--bg);font-size:2rem;padding:0}
+nav{position:fixed;inset:auto 0 0;display:flex;justify-content:space-around;background:var(--panel);padding:14px 14px calc(14px + env(safe-area-inset-bottom))}nav a{color:var(--text)}
+@media(max-width:600px){#widgets{grid-template-columns:1fr}}@media(min-width:601px){nav{display:none}#fab{bottom:24px}}
