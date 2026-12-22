@@ -1,8 +1,9 @@
 // Small dependency-free SVG charts. Tap or hover a column to read its values.
+import { t, num, locale } from './i18n.js';
 const W = 320, H = 150, L = 38, R = 8, T = 10, B = 20;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-export const money = n => (n / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const short = n => new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n / 100);
+export const money = n => (n / 100).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const short = n => new Intl.NumberFormat(locale(), { notation: 'compact', maximumFractionDigits: 1 }).format(n / 100);
 
 function scale(values) {
   let lo = Math.min(0, ...values), hi = Math.max(0, ...values);
@@ -20,7 +21,7 @@ function frame(label, body, tips, xs, width, head, rows, at = tips.length - 1) {
   const hits = tips.map((t, i) => `<rect class="hit" tabindex="0" x="${xs(i) - width / 2}" y="${T}" width="${width}" height="${H - T - B}" data-tip="${esc(t)}"><title>${esc(t)}</title></rect>`).join('');
   return `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(label)}">${body}${hits}</svg>
     <p class="readout" aria-live="polite">${esc(tips[at] || '')}</p>
-    <details class="numbers"><summary>Show numbers</summary><table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></details>`;
+    <details class="numbers"><summary>${t('Show numbers')}</summary><table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></details>`;
 }
 const xLabels = (labels, x) => labels.map(([i, t]) => `<text x="${x(i)}" y="${H - 5}" text-anchor="middle">${esc(t)}</text>`).join('');
 const path = (values, x, y) => values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
@@ -36,8 +37,8 @@ export function lines({ label, series, names, classes, labels, ticks, marks = {}
     return `${area}<path class="line ${classes[k]}" d="${path(s, x, y)}"/><circle class="dot ${classes[k]}" cx="${x(s.length - 1)}" cy="${y(s.at(-1))}" r="4"/>`;
   }).join('') + Object.keys(marks).map(i => `<path class="bill" d="M${x(+i)},${y(series[0][i]) - 5}l5,5l-5,5l-5,-5z"/>`).join('') + xLabels(ticks.map(i => [i, labels[i]]), x);
   const value = (s, i) => s[i] === undefined ? '–' : money(s[i]);
-  const tips = labels.map((l, i) => `${l}: ${series.map((s, k) => `${names[k]} ${value(s, i)}`).join(', ')}${marks[i] ? `. Due: ${marks[i]}` : ''}`);
-  return frame(label, body, tips, x, (W - L - R) / count, ['Day', ...names], labels.map((l, i) => [l, ...series.map(s => value(s, i))]), at);
+  const tips = labels.map((l, i) => `${l}: ${series.map((s, k) => `${names[k]} ${value(s, i)}`).join(', ')}${marks[i] ? `. ${t('Due: {v}', { v: marks[i] })}` : ''}`);
+  return frame(label, body, tips, x, (W - L - R) / count, [t('Day'), ...names], labels.map((l, i) => [l, ...series.map(s => value(s, i))]), at);
 }
 
 export function bars({ label, months }) {
@@ -50,6 +51,6 @@ export function bars({ label, months }) {
     return h > 0 ? `<path class="${c}" d="M${cx},${y(0)}v${r - h}q0,${-r} ${r},${-r}h${w - 2 * r}q${r},0 ${r},${r}v${h - r}z"/>` : '';
   };
   const body = grid + months.map((m, i) => bar(x(i) - w - 1, m.income, 'fill-a') + bar(x(i) + 1, m.expense, 'fill-b')).join('') + xLabels(months.map((m, i) => [i, m.name]), x);
-  const tips = months.map(m => `${m.name}: in ${money(m.income)}, out ${money(m.expense)}, kept ${money(m.income - m.expense)}`);
-  return frame(label, body, tips, x, step, ['Month', 'In', 'Out'], months.map(m => [m.name, money(m.income), money(m.expense)]));
+  const tips = months.map(m => t('{m}: in {a}, out {b}, kept {c}', { m: m.name, a: money(m.income), b: money(m.expense), c: money(m.income - m.expense) }));
+  return frame(label, body, tips, x, step, [t('Month'), t('In'), t('Out')], months.map(m => [m.name, money(m.income), money(m.expense)]));
 }

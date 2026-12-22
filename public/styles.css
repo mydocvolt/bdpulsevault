@@ -1,9 +1,9 @@
 :root{--bg:#020706;--panel:#07110f;--text:#d9fff4;--muted:#7fa99d;--accent:#2ee6c5;--line:#173a33;--a:#0e9fbf;--b:#e34a6f;--warn:#ffb454;--grid:#2ee6c510;color-scheme:dark}
 :root[data-theme=light]{--bg:#eef5f3;--panel:#fff;--text:#06201a;--muted:#47655d;--accent:#00735f;--line:#b9d5cd;--a:#007a99;--b:#c2560f;--warn:#8a4b00;--grid:#00735f12;color-scheme:light}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:auto;max-width:960px;padding:16px 16px 110px;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/24px 24px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);color:var(--text);font:15px/1.5 "Chakra Petch",system-ui,sans-serif}
+body{margin:auto;max-width:960px;padding:16px 16px 110px;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/24px 24px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);color:var(--text);font:15px/1.5 "Chakra Petch","Hind Siliguri",system-ui,sans-serif}
 header,li{display:flex;justify-content:space-between;align-items:center;gap:8px}ul{list-style:none;padding:0}li{border-bottom:1px solid var(--line);padding:8px 0}li span{flex:1}small{display:block;color:var(--muted)}
-h1,strong,b,.readout,td,svg text,input,#toast{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+h1,strong,b,.readout,td,svg text,input,#toast{font-family:"JetBrains Mono","Hind Siliguri",ui-monospace,monospace;font-variant-numeric:tabular-nums}
 h1{font-size:1.5rem;letter-spacing:-.04em;margin:8px 0 16px;color:var(--accent);text-shadow:0 0 14px color-mix(in srgb,var(--accent) 55%,transparent)}
 h1::before{content:">_ ";opacity:.6}
 h2{font-size:.95rem;font-weight:600;margin:0 0 8px}p{color:var(--muted);margin:6px 0}
@@ -36,3 +36,18 @@ form{display:grid;gap:8px}label{display:block}summary{cursor:pointer}
 #fab{position:fixed;right:16px;bottom:calc(66px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:2px;background:var(--accent);color:var(--bg);font-size:2rem;padding:0;box-shadow:0 0 20px color-mix(in srgb,var(--accent) 50%,transparent)}
 nav{position:fixed;inset:auto 0 0;display:flex;justify-content:space-around;background:var(--panel);border-top:1px solid var(--accent);padding:14px 14px calc(14px + env(safe-area-inset-bottom))}nav a{color:var(--text);text-decoration:none}
 @media(max-width:600px){#widgets{grid-template-columns:minmax(0,1fr)}}@media(min-width:601px){nav{display:none}#fab{bottom:24px}}
+:root[lang=bn] body{line-height:1.6}:root[lang=bn] h1{letter-spacing:-.04em}
+.actions{display:flex;gap:6px}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}.quick button{min-height:52px;font-weight:700;border-color:var(--accent)}.quick [data-add=income]{background:var(--accent);color:var(--bg)}
+dialog{width:min(440px,calc(100% - 24px));max-height:92dvh;overflow:auto}dialog::backdrop{background:#000a}
+fieldset{border:0;padding:0;margin:0;min-width:0}legend{color:var(--muted);margin-bottom:6px;padding:0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.chips{display:flex;flex-wrap:wrap;gap:6px}
+.seg label,.chips label{position:relative}.seg input,.chips input{position:absolute;opacity:0;width:1px;height:1px}
+.seg span,.chips span{display:block;border:1px solid var(--line);padding:9px 12px;text-align:center;cursor:pointer}
+.seg input:checked+span,.chips input:checked+span{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:700}
+.seg input:focus-visible+span,.chips input:focus-visible+span{outline:2px solid var(--text);outline-offset:2px}
+.amount{font-size:2rem;text-align:center;width:100%;border-color:var(--accent)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.pair>*{width:100%;min-width:0}
+#formError{color:var(--warn);margin:0}#formError:empty{display:none}
+.primary{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:700}
+#recent li{flex-wrap:wrap}#recent .actions{flex:none;width:100%;justify-content:flex-end}#recent .actions button{padding:4px 12px;font-size:.85rem}

@@ -2,7 +2,7 @@
 ```
 api/index.js      entry point for /api/* (via vercel.json rewrite)
 lib/              app.js (all routes), db.js, finance.js, sample.js
-public/           index.html, styles.css, js/{app,api,parse}.js
+public/           index.html, styles.css, js/{app,api,charts,i18n}.js
 scripts/seed.js
 package.json  vercel.json  .env.example
 ```
