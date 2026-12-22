@@ -1,20 +1,59 @@
 import { api, enqueue, flush } from './api.js';
 import { quickParse } from './parse.js';
+import { lines, bars, legend, money } from './charts.js';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const money = n => (n / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const today = () => new Date().toLocaleDateString('en-CA');
 let me, data, txs = [], prefs;
 const toast = t => { $('#toast').textContent = t; };
 const guard = fn => async e => { e?.preventDefault(); try { await fn(e); } catch (x) { toast(x.message); } };
 const row = (left, right, extra = '') => `<li><span>${left}</span><b>${right}</b>${extra}</li>`;
+const dayMs = 864e5;
+const shortDate = d => new Date(d).toLocaleDateString('en', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const monthName = k => new Date(`${k}-01`).toLocaleDateString('en', { month: 'short', timeZone: 'UTC' });
+function billMarks(days) {
+  const marks = {};
+  data.subscriptions.forEach(s => {
+    const anchor = +s.nextDue.slice(8); const start = new Date(s.nextDue);
+    for (let k = 0; k < 40; k++) {
+      const mo = start.getUTCMonth() + (s.cycle === 'yearly' ? 0 : k), yr = start.getUTCFullYear() + (s.cycle === 'yearly' ? k : 0);
+      const due = Date.UTC(yr, mo, Math.min(anchor, new Date(Date.UTC(yr, mo + 1, 0)).getUTCDate()));
+      const i = Math.round((due - Date.parse(today())) / dayMs) - 1;
+      if (i >= days) break;
+      if (i >= 0) marks[i] = marks[i] ? `${marks[i]}, ${s.name}` : s.name;
+    }
+  });
+  return marks;
+}
 const widgets = {
-  flow: ['30-day projection', () => {
-    const v = data.curve, lo = Math.min(0, ...v), range = Math.max(1, ...v) - lo;
-    const pts = v.map((y, i) => `${i * 10},${100 - (y - lo) / range * 90}`).join(' ');
-    return `<svg viewBox="0 0 290 105" role="img" aria-label="Projected balance ${money(v[29])} in 30 days"><polyline points="${pts}"/></svg><p>${money(v[29])} in 30 days, excluding future income${v.some(x => x < 0) ? '. ⚠ Goes below zero.' : ''}</p>`;
+  flow: ['Balance forecast, next 30 days', () => {
+    const v = data.curve, low = Math.min(...v), at = v.indexOf(low);
+    const labels = v.map((_, i) => shortDate(Date.parse(today()) + (i + 1) * dayMs));
+    return `<p class="note ${low < 0 ? 'warn' : ''}">${low < 0 ? '⚠ Goes below zero. ' : ''}Lowest point ${money(low)} on ${labels[at]}. Future income is not counted.</p>`
+      + lines({ label: 'Projected spendable balance', series: [v], names: ['Balance'], classes: ['a'], labels, ticks: [0, 14, 29], marks: billMarks(v.length) })
+      + legend([['a', 'Balance'], ['due', 'Bill due']]);
   }],
-  burn: ['Spending this month', () => Object.entries(data.byCategory).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<label>${esc(k)} ${money(v)}<progress max="${data.expense}" value="${v}"></progress></label>`).join('') || '<p>Add an expense to see where money goes.</p>'],
+  pace: ['Spending pace', () => {
+    const { now, last } = data.pace, i = now.length - 1;
+    const then = last[Math.min(i, last.length - 1)] || 0, diff = now[i] - then;
+    const verdict = !last.at(-1) ? 'No spending recorded last month to compare with.' : `${money(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} than by this day last month.`;
+    const count = Math.max(last.length, now.length);
+    return `<p class="note ${diff > 0 && last.at(-1) ? 'warn' : ''}">${verdict}</p>`
+      + lines({ label: 'Cumulative spending, this month and last month', series: [now, last], names: ['This month', 'Last month'], classes: ['a', 'b'], labels: Array.from({ length: count }, (_, d) => `Day ${d + 1}`), ticks: [0, 14, count - 1], at: i })
+      + legend([['a', 'This month'], ['b', 'Last month']]);
+  }],
+  burn: ['Where the money went', () => Object.entries(data.byCategory).sort((a, b) => b[1] - a[1]).map(([k, v]) => {
+    const was = data.prevByCategory[k];
+    const change = was === v ? 'Same as last month' : was ? `${v >= was ? '▲' : '▼'} ${money(Math.abs(v - was))} vs last month` : 'Nothing by this day last month';
+    return `<div class="cat"><div><span>${esc(k)}</span><b>${money(v)}</b></div><progress max="${data.expense}" value="${v}" aria-label="${esc(k)} share"></progress><small>${Math.round(v / data.expense * 100)}% of spending. ${change}</small></div>`;
+  }).join('') || '<p>Add an expense to see where money goes.</p>'],
+  cashflow: ['Income and spending', () => bars({ label: 'Income and spending by month', months: data.months.map(m => ({ ...m, name: monthName(m.month) })) }) + legend([['a', 'Income'], ['b', 'Spending']])],
+  worth: ['Net worth trend', () => {
+    const v = data.months.map(m => m.netWorth);
+    if (v.length < 2) return '<p>This chart appears once you have two months of records.</p>';
+    const labels = data.months.map(m => monthName(m.month));
+    return lines({ label: 'Net worth at the end of each month', series: [v], names: ['Net worth'], classes: ['a'], labels, ticks: labels.map((_, i) => i) });
+  }],
   goals: ['Savings vaults', () => `<ul>${data.goals.map(g => row(`${esc(g.name)}<small>${money(g.saved)} of ${money(g.target)}</small><input type="range" min="10" max="1000" step="10" value="${g.monthly / 100 || 50}" data-left="${g.target - g.saved}" aria-label="What if monthly contribution"><output></output>`, `<i class="ring" style="--p:${Math.min(100, g.saved / g.target * 100)}">${Math.floor(g.saved / g.target * 100)}%</i>`, `<button data-deposit="${g._id}">Deposit</button>`)).join('')}</ul>`],
   bills: ['Subscriptions', () => `<ul>${data.subscriptions.map(s => row(`${esc(s.name)}<small>Due ${s.nextDue}${s.lastUsed && Date.parse(today()) - Date.parse(s.lastUsed) > 5184e6 ? ' · ⚠ Unused 60+ days' : ''}</small>`, money(s.amount), `<button data-delete="subscriptions?id=${s._id}">Remove</button>`)).join('')}</ul>`],
   wallets: ['Wallets', () => `<ul>${data.balances.map(w => row(esc(w.name), money(w.balance))).join('')}</ul>`],
@@ -22,7 +61,12 @@ const widgets = {
 };
 function render() {
   const g = data.goals[0];
-  $('#hero').innerHTML = [['Safe to spend today', money(data.safeToSpend), `${data.daysLeft} days left this month`], ['Net worth', money(data.netWorth), 'All wallets and vaults'], ['Cash flow', money(data.income - data.expense), `${money(data.income)} in, ${money(data.expense)} out`], ['Top goal', g ? `${Math.floor(g.saved / g.target * 100)}%` : 'None', g ? esc(g.name) : 'Create a vault below']].map(([a, b, c]) => `<article><h2>${a}</h2><strong>${b}</strong><p>${c}</p></article>`).join('');
+  const kept = data.income - data.expense;
+  const day = +today().slice(8), total = day + data.daysLeft - 1;
+  const ticks = Array.from({ length: total }, (_, i) => `<i class="${i < day - 1 ? 'done' : i === day - 1 ? 'now' : ''}"></i>`).join('');
+  $('#hero').innerHTML = `<article class="safe"><h2>Safe to spend today</h2><strong class="${data.safeToSpend < 0 ? 'warn' : ''}">${money(data.safeToSpend)}</strong>
+    <div class="ticks" aria-hidden="true">${ticks}</div><p>Day ${day} of ${total}. ${money(data.bills)} in bills and ${money(data.committed)} for savings are set aside.</p></article>`
+    + [['Net worth', money(data.netWorth), 'All wallets and vaults'], ['Saved this month', data.income ? `${Math.round(kept / data.income * 100)}%` : '–', `${money(kept)} of ${money(data.income)} income`], ['Spent this month', money(data.expense), `${money(data.expense / day)} a day on average`], ['Top goal', g ? `${Math.floor(g.saved / g.target * 100)}%` : 'None', g ? esc(g.name) : 'Create a vault below']].map(([a, b, c]) => `<article><h2>${a}</h2><strong>${b}</strong><p>${c}</p></article>`).join('');
   $('#widgets').innerHTML = prefs.order.filter(k => !prefs.hidden.includes(k)).map(k => `<section id="${k}"><h2>${widgets[k][0]}</h2>${widgets[k][1]()}</section>`).join('');
   $('#custom').innerHTML = prefs.order.map(k => `<li><label><input type="checkbox" data-show="${k}" ${prefs.hidden.includes(k) ? '' : 'checked'}> ${widgets[k][0]}</label><button data-up="${k}">Move up</button></li>`).join('');
   $('#wallet').innerHTML = data.balances.map(w => `<option value="${w.id}">${esc(w.name)}</option>`).join('');
@@ -34,6 +78,8 @@ async function refresh() {
 async function start(user) {
   me = user;
   prefs = JSON.parse(localStorage.getItem(`pv:${me.id}`) || 'null') || { order: Object.keys(widgets), hidden: [] };
+  const known = prefs.order.filter(k => widgets[k]);
+  prefs.order = Object.keys(widgets).every(k => known.includes(k)) ? known : Object.keys(widgets);
   $('#auth').hidden = true; $('#app').hidden = false;
   await flush(me.id); await refresh();
 }
@@ -62,6 +108,11 @@ document.addEventListener('input', e => {
   if (e.target.type === 'range') e.target.nextElementSibling.textContent = `${e.target.value}/month reaches it in ${Math.ceil(e.target.dataset.left / 100 / e.target.value)} months`;
 });
 document.addEventListener('click', guard2);
+const readout = e => {
+  const tip = e.target.dataset?.tip; if (!tip) return;
+  e.target.closest('section').querySelector('.readout').textContent = tip;
+};
+['pointerover', 'click', 'focusin'].forEach(t => document.addEventListener(t, readout));
 async function guard2(e) {
   const b = e.target.closest('button, input[data-show]'); if (!b) return;
   const d = b.dataset;
